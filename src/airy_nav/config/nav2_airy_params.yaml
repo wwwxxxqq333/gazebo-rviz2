@@ -1,0 +1,404 @@
+# Nav2 configuration for the 4W4D vehicle with the 700 mm inverted 96-beam Airy.
+# Perception: /rslidar_points_nav (PointCloud2, base_footprint) -> VoxelLayer.
+# Localisation: /scan (LaserScan, laser_link) -> AMCL.
+# One SimpleGoalChecker: xy 0.20 m, yaw 0.25 rad.
+
+amcl:
+  ros__parameters:
+    use_sim_time: true
+    # Simulated odometry is exact, so trust it and localise mostly on the scan.
+    alpha1: 0.05
+    alpha2: 0.05
+    alpha3: 0.05
+    alpha4: 0.05
+    alpha5: 0.05
+    base_frame_id: "base_footprint"
+    beam_skip_distance: 0.5
+    beam_skip_error_threshold: 0.9
+    beam_skip_threshold: 0.3
+    do_beamskip: false
+    global_frame_id: "map"
+    lambda_short: 0.1
+    laser_likelihood_max_dist: 2.0
+    laser_max_range: 10.0
+    laser_min_range: 0.15
+    laser_model_type: "likelihood_field"
+    max_beams: 240
+    max_particles: 2000
+    min_particles: 800
+    odom_frame_id: "odom"
+    pf_err: 0.02
+    pf_z: 0.99
+    # A small amount of random-particle injection lets AMCL escape a wrong
+    # 180 deg lock during long Ackermann legs without disturbing normal runs.
+    recovery_alpha_fast: 0.1
+    recovery_alpha_slow: 0.001
+    resample_interval: 1
+    robot_model_type: "nav2_amcl::OmniMotionModel"
+    save_pose_rate: 0.5
+    sigma_hit: 0.2
+    tf_broadcast: true
+    transform_tolerance: 1.0
+    # Slow spin and crab segments need frequent updates; zero distance/angle
+    # thresholds also guarantee map->odom is broadcast while the robot is idle.
+    update_min_a: 0.0
+    update_min_d: 0.0
+    z_hit: 0.5
+    z_max: 0.05
+    z_rand: 0.5
+    z_short: 0.05
+    scan_topic: "/scan"
+    # Aquaponics-world spawn: (2.50, 3.50).  AMCL updates from scans.
+    # set_initial_pose + always_reset_initial_pose make every navigation
+    # start use this pose automatically, so no 2D Pose Estimate click is
+    # needed.  The launch file overrides initial_pose from spawn x/y/yaw.
+    set_initial_pose: true
+    always_reset_initial_pose: true
+    initial_pose:
+      x: 2.50
+      y: 3.50
+      z: 0.0
+      yaw: 0.0
+
+bt_navigator:
+  ros__parameters:
+    use_sim_time: true
+    global_frame: map
+    robot_base_frame: base_footprint
+    # Humble loads the default BT plugin libraries when plugin_lib_names is omitted.
+
+controller_server:
+  ros__parameters:
+    use_sim_time: true
+    controller_frequency: 20.0
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.001
+    min_theta_velocity_threshold: 0.001
+    odom_topic: "/groundtruth_odom"
+    goal_checker_plugins: ["goal_checker"]
+    controller_plugins: ["FollowPath"]
+    progress_checker_plugins: ["progress_checker"]
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.10
+      movement_time_allowance: 10.0
+    goal_checker:
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.20
+      yaw_goal_tolerance: 0.25
+      stateful: true
+    FollowPath:
+      plugin: "nav2_mppi_controller::MPPIController"
+      # Far legs are pure Ackermann: forward only, no lateral velocity, and the
+      # curvature is bounded by the AckermannConstraints turning radius (same
+      # value as the Smac planner).
+      motion_model: "Ackermann"
+      AckermannConstraints:
+        min_turning_r: 0.50
+
+      # ---- Prediction horizon -------------------------------------------
+      time_steps: 56
+      model_dt: 0.05
+
+      # ---- Sampling -----------------------------------------------------
+      batch_size: 2000
+      temperature: 0.15
+      vx_std: 0.20
+      wz_std: 0.30
+
+      # ---- Velocity limits ----------------------------------------------
+      # Forward cruise speed 0.40 m/s.  Spin is handled by the dispatcher's
+      # 0x04 mode (0.05-0.20 rad/s) and crab by 0x02 (0.02-0.05 m/s); both
+      # are intentionally left unchanged.
+      vx_max: 0.40
+      vx_min: 0.00
+      vy_max: 0.00
+      wz_max: 1.00
+
+      # ---- Noise & robustness -------------------------------------------
+      regenerate_noises: true
+      retrospective_penalty: 0.05
+
+      # ---- Path tracking -------------------------------------------------
+      lookahead_dist: 0.5
+      transform_tolerance: 1.0
+
+      # ---- Critics --------------------------------------------------------
+      critics:
+        - "ConstraintCritic"
+        - "GoalCritic"
+        - "GoalAngleCritic"
+        - "ObstaclesCritic"
+        - "PathFollowCritic"
+        - "PathAngleCritic"
+        - "PreferForwardCritic"
+
+      ConstraintCritic:
+        enabled: true
+        cost_weight: 4.0
+
+      GoalCritic:
+        enabled: true
+        cost_weight: 5.0
+        threshold_to_consider: 0.5
+        cost_power: 1
+
+      GoalAngleCritic:
+        enabled: true
+        cost_weight: 3.0
+        threshold_to_consider: 0.5
+        cost_power: 1
+
+      ObstaclesCritic:
+        enabled: true
+        cost_weight: 10.0
+        consider_footprint: true
+        collision_cost: 100000.0
+        collision_margin_distance: 0.05
+        inflation_radius: 0.30
+        repulsion_weight: 2.0
+        critical_weight: 20.0
+        near_goal_distance: 0.5
+
+      PathFollowCritic:
+        enabled: true
+        cost_weight: 10.0
+        offset_from_furthest: 20
+        trajectory_point_step: 4
+        threshold_to_consider: 0.5
+        cost_power: 1
+
+      PathAngleCritic:
+        enabled: true
+        cost_weight: 2.0
+        offset_from_furthest: 10
+        threshold_to_consider: 0.5
+        cost_power: 1
+
+      PreferForwardCritic:
+        enabled: true
+        cost_weight: 15.0
+        threshold_to_consider: 0.5
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      global_frame: odom
+      robot_base_frame: base_footprint
+      use_sim_time: true
+      rolling_window: true
+      width: 5
+      height: 5
+      resolution: 0.05
+      # WL100 shell 0.735 m x 0.510 m (x -0.370..0.365) plus four wheel
+      # collision spheres r=0.1015 m at (+-0.24, +-0.19) -> 0.740 m x 0.583 m.
+      # Padding 0 keeps inscribed radius 0.2915 m below the 0.30 m inflation.
+      footprint: "[[0.370, 0.2915], [0.370, -0.2915], [-0.370, -0.2915], [-0.370, 0.2915]]"
+      footprint_padding: 0.0
+      plugins: ["voxel_layer", "inflation_layer"]
+      voxel_layer:
+        plugin: "nav2_costmap_2d::VoxelLayer"
+        enabled: true
+        observation_sources: airy nav_clear
+        # Marking source: self-filtered cloud (frame base_footprint), ground
+        # dropped below 0.12 m; existing height rule min_obstacle_height 0.15.
+        airy:
+          topic: /rslidar_points_nav
+          sensor_frame: airy_ray_link
+          max_obstacle_height: 2.0
+          min_obstacle_height: 0.15
+          clearing: true
+          marking: true
+          data_type: "PointCloud2"
+          raytrace_max_range: 12.0
+          raytrace_min_range: 0.15
+          obstacle_max_range: 10.0
+          obstacle_min_range: 0.15
+        # Clearing-only source: self-filtered cloud WITH ground returns
+        # (frame base_footprint).  sensor_frame points to the actual ray
+        # origin so Nav2 ray-traces from airy_ray_link, not base_footprint.
+        # It never marks; /rslidar_points_nav is the only marking source.
+        nav_clear:
+          topic: /rslidar_points_clear
+          sensor_frame: airy_ray_link
+          max_obstacle_height: 2.0
+          min_obstacle_height: -0.20
+          clearing: true
+          marking: false
+          data_type: "PointCloud2"
+          raytrace_max_range: 12.0
+          raytrace_min_range: 0.15
+          obstacle_max_range: 10.0
+          obstacle_min_range: 0.15
+        z_resolution: 0.125
+        z_voxels: 16
+        origin_z: -0.20
+        publish_voxel_map: true
+        mark_threshold: 0
+        combination_method: 1
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 2.0
+        inflation_radius: 0.30
+      always_send_full_costmap: true
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 1.0
+      publish_frequency: 0.5
+      global_frame: map
+      robot_base_frame: base_footprint
+      use_sim_time: true
+      rolling_window: false
+      width: 10
+      height: 10
+      resolution: 0.05
+      # WL100 shell 0.735 m x 0.510 m (x -0.370..0.365) plus four wheel
+      # collision spheres r=0.1015 m at (+-0.24, +-0.19) -> 0.740 m x 0.583 m.
+      # Padding 0 keeps inscribed radius 0.2915 m below the 0.30 m inflation.
+      footprint: "[[0.370, 0.2915], [0.370, -0.2915], [-0.370, -0.2915], [-0.370, 0.2915]]"
+      footprint_padding: 0.0
+      plugins: ["static_layer", "voxel_layer", "inflation_layer"]
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: true
+      voxel_layer:
+        plugin: "nav2_costmap_2d::VoxelLayer"
+        enabled: true
+        observation_sources: airy nav_clear
+        airy:
+          topic: /rslidar_points_nav
+          sensor_frame: airy_ray_link
+          max_obstacle_height: 2.0
+          min_obstacle_height: 0.15
+          clearing: true
+          marking: true
+          data_type: "PointCloud2"
+          raytrace_max_range: 12.0
+          raytrace_min_range: 0.15
+          obstacle_max_range: 10.0
+          obstacle_min_range: 0.15
+        nav_clear:
+          topic: /rslidar_points_clear
+          sensor_frame: airy_ray_link
+          max_obstacle_height: 2.0
+          min_obstacle_height: -0.20
+          clearing: true
+          marking: false
+          data_type: "PointCloud2"
+          raytrace_max_range: 12.0
+          raytrace_min_range: 0.15
+          obstacle_max_range: 10.0
+          obstacle_min_range: 0.15
+        z_resolution: 0.125
+        z_voxels: 16
+        origin_z: -0.20
+        publish_voxel_map: true
+        mark_threshold: 0
+        combination_method: 1
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 2.0
+        inflation_radius: 0.30
+      always_send_full_costmap: true
+
+map_server:
+  ros__parameters:
+    use_sim_time: true
+    yaml_filename: ""
+
+planner_server:
+  ros__parameters:
+    use_sim_time: true
+    expected_planner_frequency: 1.0
+    planner_plugins: ["GridBased"]
+    # Hybrid-A* with Dubins curves and the same 0.50 m turning radius as MPPI.
+    GridBased:
+      plugin: "nav2_smac_planner/SmacPlannerHybrid"
+      tolerance: 0.25
+      allow_unknown: true
+      motion_model_for_search: "DUBIN"
+      minimum_turning_radius: 0.50
+      angle_quantization_bins: 72
+      downsample_costmap: false
+      downsampling_factor: 1
+      max_iterations: 1000000
+      max_on_approach_iterations: 1000
+      max_planning_time: 5.0
+      reverse_penalty: 2.0
+      change_penalty: 0.0
+      non_straight_penalty: 1.1
+      cost_penalty: 2.0
+      retrospective_penalty: 0.015
+      lookup_table_size: 20.0
+      cache_radius: 0.0
+      analytic_expansion_ratio: 3.5
+      analytic_expansion_max_length: 3.0
+      smooth_path: true
+      debug_visualizations: false
+
+smoother_server:
+  ros__parameters:
+    use_sim_time: true
+    smoother_plugins: ["simple_smoother"]
+    simple_smoother:
+      plugin: "nav2_smoother::SimpleSmoother"
+      tolerance: 0.0000001
+      max_its: 1000
+      do_refinement: true
+
+behavior_server:
+  ros__parameters:
+    use_sim_time: true
+    costmap_topic: local_costmap/costmap_raw
+    footprint_topic: local_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]
+    spin:
+      plugin: "nav2_behaviors/Spin"
+    backup:
+      plugin: "nav2_behaviors/BackUp"
+    drive_on_heading:
+      plugin: "nav2_behaviors/DriveOnHeading"
+    assisted_teleop:
+      plugin: "nav2_behaviors/AssistedTeleop"
+    wait:
+      plugin: "nav2_behaviors/Wait"
+    global_frame: odom
+    robot_base_frame: base_footprint
+    transform_tolerance: 1.0
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 1.0
+    min_rotational_vel: 0.4
+    rotational_acc_lim: 3.2
+
+waypoint_follower:
+  ros__parameters:
+    use_sim_time: true
+    loop_rate: 20
+    stop_on_failure: false
+    action_server_result_timeout: 900.0
+    waypoint_task_executor_plugin: "wait_at_waypoint"
+    wait_at_waypoint:
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
+      enabled: true
+      waypoint_pause_duration: 200
+
+velocity_smoother:
+  ros__parameters:
+    use_sim_time: true
+    smoothing_frequency: 30.0
+    scale_velocities: false
+    feedback: "OPEN_LOOP"
+    # Nav2 only produces the Ackermann envelope; the dispatcher adds crab/spin.
+    # Forward speed 0.40 m/s; angular limit (1.00 rad/s) unchanged.
+    max_velocity: [0.40, 0.0, 1.00]
+    min_velocity: [0.00, 0.0, -1.00]
+    max_accel: [1.0, 0.0, 1.5]
+    max_decel: [-1.5, 0.0, -1.5]
+    odom_topic: "/groundtruth_odom"
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]

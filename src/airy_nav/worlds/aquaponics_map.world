@@ -1,0 +1,243 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="aquaponics">
+
+    <light name="sun" type="directional">
+      <pose>0 0 30 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 -0.5 -1</direction>
+    </light>
+
+    <gui>
+      <camera name="user_camera">
+        <pose>-16.35 1.6 35 0 1.4 0.8</pose>
+      </camera>
+    </gui>
+
+    <model name="floor">
+      <static>true</static>
+      <pose>-15.0 1.6 -0.005 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>38.9 17.7 0.01</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>38.9 17.7 0.01</size></box></geometry>
+          <material><script>Gazebo/LightGrey</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_left">
+      <static>true</static>
+      <pose>-34.35 1.6 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.2 17.7 1.0</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 17.7 1.0</size></box></geometry>
+          <material><script>Gazebo/Grey</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_right">
+      <static>true</static>
+      <pose>4.35 1.6 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.2 17.7 1.0</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 17.7 1.0</size></box></geometry>
+          <material><script>Gazebo/Grey</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_top">
+      <static>true</static>
+      <pose>-15.0 9.85 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>38.9 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>38.9 0.2 1.0</size></box></geometry>
+          <material><script>Gazebo/Grey</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_bottom_enclosure">
+      <static>true</static>
+      <pose>-15.0 -7.15 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>38.9 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>38.9 0.2 1.0</size></box></geometry>
+          <material><script>Gazebo/Grey</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="connected_bottom_blocks">
+      <static>true</static>
+      <pose>-17.5 -5.75 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>33.5 3.0 1.0</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>33.5 3.0 1.0</size></box></geometry>
+          <material><script>Gazebo/Green</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pond_2_1">
+      <static>true</static>
+      <pose>-31.5 0 0.725 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+          <material><script>Gazebo/Blue</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pond_3_5">
+      <static>true</static>
+      <pose>-17.5 0 0.725 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+          <material><script>Gazebo/Blue</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pond_3_1">
+      <static>true</static>
+      <pose>-3.5 0 0.725 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+          <material><script>Gazebo/Blue</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pond_2_2">
+      <static>true</static>
+      <pose>-31.5 7.0 0.725 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+          <material><script>Gazebo/Blue</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pond_2_3">
+      <static>true</static>
+      <pose>-24.5 7.0 0.725 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+          <material><script>Gazebo/Blue</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pond_3_4">
+      <static>true</static>
+      <pose>-17.5 7.0 0.725 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+          <material><script>Gazebo/Blue</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pond_3_3">
+      <static>true</static>
+      <pose>-10.5 7.0 0.725 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+          <material><script>Gazebo/Blue</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="pond_3_2">
+      <static>true</static>
+      <pose>-3.5 7.0 0.725 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>2.75</radius><length>1.45</length></cylinder></geometry>
+          <material><script>Gazebo/Blue</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="obs_between_31_35">
+      <static>true</static>
+      <pose>-10.5 0 0.725 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>5.5 4.0 1.45</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>5.5 4.0 1.45</size></box></geometry>
+          <material><script>Gazebo/Orange</script></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="obs_under_23">
+      <static>true</static>
+      <pose>-24.5 0 0.725 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>5.5 4.0 1.45</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>5.5 4.0 1.45</size></box></geometry>
+          <material><script>Gazebo/Orange</script></material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>
